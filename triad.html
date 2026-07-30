@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f10">
+<title>TRIAD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#0f0f10;--bg2:#191919;--bg3:#232326;--line:rgba(255,255,255,0.08);--line2:rgba(255,255,255,0.16);
+    --txt:#ededed;--txt2:#9a9a9e;--txt3:#5e5e63;
+    --acc:#E8B339;--acc2:#caa02f;--accbg:rgba(232,179,57,0.13);
+    --good:#1FB57A;--goodbg:rgba(31,181,122,0.14);
+    --bad:#E2574C;--badbg:rgba(226,87,76,0.14);
+    --blue:#4C8DE2;--bluebg:rgba(76,141,226,0.14);
+    --r:10px;--r2:14px;
+    --mono:'SF Mono','JetBrains Mono',ui-monospace,monospace;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;padding:1.1rem .85rem 4.5rem;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:640px;margin:0 auto}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.9rem}
+  .top h1{font-size:20px;font-weight:800;letter-spacing:.04em}
+  .top .sub{font-size:10px;color:var(--txt2);margin-top:2px;letter-spacing:.06em;text-transform:uppercase}
+  .top .rt{text-align:right}
+  .top .rt .num{font-family:var(--mono);font-size:26px;font-weight:800;color:var(--acc);line-height:1}
+  .top .rt .lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+  .tabs{display:flex;gap:5px;margin-bottom:1rem;overflow-x:auto;padding-bottom:2px}
+  .tab{flex:1;min-width:66px;padding:8px 4px;border-radius:9px;border:0.5px solid var(--line);background:var(--bg2);
+       font-size:10.5px;font-weight:700;color:var(--txt2);cursor:pointer;text-align:center;letter-spacing:.05em;font-family:var(--font)}
+  .tab.on{background:var(--acc);color:#181400;border-color:var(--acc)}
+
+  .card{background:var(--bg2);border:0.5px solid var(--line);border-radius:var(--r2);margin-bottom:.8rem;overflow:hidden}
+  .card-h{padding:.7rem .9rem;border-bottom:0.5px solid var(--line);font-size:10.5px;font-weight:700;color:var(--txt2);
+          text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+  .card-b{padding:.85rem .9rem}
+  .pad0{padding:0}
+
+  .nextp{display:flex;justify-content:space-between;align-items:center;background:var(--accbg);border:0.5px solid rgba(232,179,57,.3);
+         border-radius:var(--r);padding:.6rem .85rem;margin-bottom:.8rem}
+  .nextp .l{font-size:11px;color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .nextp .r{font-family:var(--mono);font-size:13px;font-weight:700}
+
+  .pillars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:.8rem}
+  .pill{background:var(--bg2);border:0.5px solid var(--line);border-radius:var(--r);padding:.6rem .5rem;text-align:center}
+  .pill .n{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em}
+  .pill .v{font-family:var(--mono);font-size:17px;font-weight:800;margin-top:3px}
+  .pill .s{font-size:8.5px;color:var(--txt3);margin-top:1px}
+
+  .prayrow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .pbtn{padding:.55rem 2px;border-radius:9px;border:1.5px solid var(--line2);background:var(--bg);cursor:pointer;text-align:center;font-family:var(--font)}
+  .pbtn .pn{font-size:9px;font-weight:700;color:var(--txt2);letter-spacing:.03em}
+  .pbtn .pc{font-size:13px;margin-top:2px;color:var(--txt3)}
+  .pbtn.on{background:var(--goodbg);border-color:var(--good)}
+  .pbtn.on .pn{color:var(--good)}
+  .pbtn.on .pc{color:var(--good)}
+
+  .flr{display:flex;align-items:center;gap:10px;padding:.6rem 0;border-bottom:0.5px solid var(--line);cursor:pointer;user-select:none}
+  .flr:last-child{border-bottom:0}
+  .bx{width:23px;height:23px;border-radius:7px;border:2px solid var(--line2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:.12s}
+  .flr.on .bx{background:var(--acc);border-color:var(--acc)}
+  .bx svg{width:13px;height:13px;stroke:#181400;stroke-width:3.6;fill:none;opacity:0}
+  .flr.on .bx svg{opacity:1}
+  .flr .ft{flex:1;font-size:13.5px;font-weight:600}
+  .flr.on .ft{color:var(--acc)}
+  .flr .fh{font-size:10px;color:var(--txt3);font-weight:400;margin-top:1px}
+
+  .ctr{display:flex;align-items:center;gap:9px;padding:.6rem 0;border-bottom:0.5px solid var(--line)}
+  .ctr:last-child{border-bottom:0}
+  .ctr .ct{flex:1;font-size:13.5px;font-weight:600}
+  .ctr .ch{font-size:10px;color:var(--txt3);font-weight:400;margin-top:1px}
+  .cbtn{width:29px;height:29px;border-radius:8px;border:0.5px solid var(--line2);background:var(--bg);color:var(--txt);
+        font-size:16px;font-weight:700;cursor:pointer;line-height:1;font-family:var(--font)}
+  .cbtn:active{background:var(--bg3)}
+  .cval{font-family:var(--mono);font-size:16px;font-weight:800;min-width:26px;text-align:center;color:var(--acc)}
+
+  .fg{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .fl{display:flex;flex-direction:column;gap:4px}
+  .fl.full{grid-column:1/-1}
+  .fl label{font-size:10px;color:var(--txt2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{font-size:13px;font-family:var(--font);background:var(--bg);border:0.5px solid var(--line2);
+    border-radius:9px;padding:8px 9px;color:var(--txt);outline:none;width:100%}
+  input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+  textarea{resize:vertical;min-height:56px}
+  input[type=number]{font-family:var(--mono)}
+
+  .chartbox{padding:.6rem .5rem;height:180px;position:relative}
+  .stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .sc{background:var(--bg);border-radius:var(--r);padding:.6rem .7rem;border-left:3px solid var(--line2)}
+  .sc.g{border-left-color:var(--good)}.sc.b{border-left-color:var(--bad)}.sc.a{border-left-color:var(--acc)}
+  .sc .l{font-size:9.5px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em}
+  .sc .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+  .sc .h{font-size:9.5px;color:var(--txt3);margin-top:1px}
+
+  .bar{height:9px;border-radius:99px;background:var(--bg3);overflow:hidden;margin:7px 0 4px}
+  .bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+  .bar.g i{background:var(--good)}
+
+  .gate{display:flex;align-items:flex-start;gap:9px;padding:.6rem 0;border-bottom:0.5px solid var(--line)}
+  .gate:last-child{border-bottom:0}
+  .gicon{width:20px;height:20px;border-radius:99px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+         font-size:11px;font-weight:800;border:1.5px solid var(--line2);color:var(--txt3);margin-top:1px}
+  .gate.pass .gicon{background:var(--good);border-color:var(--good);color:#04150e}
+  .gate .gt{flex:1}
+  .gate .gn{font-size:12.5px;font-weight:700}
+  .gate.pass .gn{color:var(--good)}
+  .gate .gd{font-size:10.5px;color:var(--txt3);margin-top:1px;line-height:1.35}
+
+  .heat{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+  .hcell{aspect-ratio:1;border-radius:3px;background:var(--bg3);border:0.5px solid var(--line)}
+  .hcell.p5{background:var(--good)}
+  .hcell.p4{background:rgba(31,181,122,.62)}
+  .hcell.p3{background:rgba(31,181,122,.4)}
+  .hcell.p2{background:rgba(232,179,57,.4)}
+  .hcell.p1{background:rgba(226,87,76,.4)}
+  .heatlbl{display:flex;justify-content:space-between;font-size:9px;color:var(--txt3);margin-top:5px}
+
+  .ins{font-size:12px;color:var(--txt2);line-height:1.55;padding:.45rem 0;border-bottom:0.5px solid var(--line);display:flex;gap:7px}
+  .ins:last-child{border-bottom:0}
+  .ins b{color:var(--txt)}
+  .ins .dot{color:var(--acc);flex-shrink:0}
+
+  .btn{cursor:pointer;padding:8px 13px;border-radius:9px;border:0.5px solid var(--line2);background:var(--bg2);
+       font-size:12px;font-weight:700;color:var(--txt);font-family:var(--font)}
+  .btn:active{background:var(--bg3)}
+  .btn.p{background:var(--acc);color:#181400;border-color:var(--acc)}
+  .btn.sm{padding:5px 10px;font-size:11px}
+  .row{display:flex;gap:7px;flex-wrap:wrap}
+  .right{justify-content:flex-end}
+  .muted{font-size:11px;color:var(--txt3);line-height:1.5}
+  .hide{display:none}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--txt);color:var(--bg);
+    font-size:12px;font-weight:700;padding:8px 15px;border-radius:9px;opacity:0;transition:.22s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .datenav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:.8rem}
+  .datenav .d{font-size:12.5px;font-weight:700}
+  .datenav .d span{color:var(--txt2);font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>TRIAD</h1>
+      <div class="sub">Funded · 12% · Deen</div>
+    </div>
+    <div class="rt">
+      <div class="num" id="streakN">0</div>
+      <div class="lbl">day streak</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-t="today">TODAY</div>
+    <div class="tab" data-t="plan">PLAN</div>
+    <div class="tab" data-t="body">BODY</div>
+    <div class="tab" data-t="trade">FUNDED</div>
+    <div class="tab" data-t="deen">DEEN</div>
+    <div class="tab" data-t="review">REVIEW</div>
+  </div>
+
+  <!-- ============ TODAY ============ -->
+  <div id="v-today">
+    <div class="nextp" id="nextPray"></div>
+
+    <div class="datenav">
+      <button class="btn sm" id="prevDay">‹</button>
+      <div class="d" id="dayLbl"></div>
+      <button class="btn sm" id="nextDay">›</button>
+    </div>
+
+    <div class="pillars">
+      <div class="pill"><div class="n">Score</div><div class="v" id="pScore">0/10</div><div class="s" id="pScoreS">today</div></div>
+      <div class="pill"><div class="n">Body fat</div><div class="v" id="pBF">—</div><div class="s">est. trend</div></div>
+      <div class="pill"><div class="n">Readiness</div><div class="v" id="pRdy">0%</div><div class="s">to funded</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span id="sessTitle">Today's session</span><span id="dayN" style="font-family:var(--mono);color:var(--acc)"></span></div>
+      <div class="card-b" id="sessBody"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>Prayers</span><span id="prayCount" style="font-family:var(--mono);color:var(--txt)">0/5</span></div>
+      <div class="card-b">
+        <div class="prayrow" id="prayRow"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Daily floors</div>
+      <div class="card-b" style="padding-top:.2rem;padding-bottom:.2rem" id="floorList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Reps that build the account</div>
+      <div class="card-b" style="padding-top:.2rem;padding-bottom:.2rem" id="ctrList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Numbers</div>
+      <div class="card-b">
+        <div class="fg">
+          <div class="fl"><label>Weight (kg)</label><input type="number" step="0.1" id="i-weight" placeholder="—"></div>
+          <div class="fl"><label>Sleep (hrs)</label><input type="number" step="0.5" id="i-sleep" placeholder="—"></div>
+          <div class="fl"><label>Protein (g)</label><input type="number" id="i-prot" placeholder="—"></div>
+          <div class="fl"><label>Calories</label><input type="number" id="i-kcal" placeholder="—"></div>
+          <div class="fl"><label>Pages read</label><input type="number" id="i-pages" placeholder="—"></div>
+          <div class="fl"><label>Steps</label><input type="number" id="i-steps" placeholder="—"></div>
+          <div class="fl full"><label>One thing I learned today</label><input type="text" id="i-learned" placeholder="Anything — trading, gym, deen, life."></div>
+          <div class="fl full"><label>Day notes</label><textarea id="i-notes" placeholder="What worked, what broke."></textarea></div>
+        </div>
+        <div class="row right" style="margin-top:.7rem"><button class="btn p" id="saveDay">Save day</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PLAN ============ -->
+  <div id="v-plan" class="hide">
+    <div class="card">
+      <div class="card-h"><span>Block</span><span class="muted">tap to switch</span></div>
+      <div class="card-b">
+        <div class="row" id="blockChips"></div>
+        <div class="muted" style="margin-top:.6rem">Two blocks are set up: your Egypt block and a Dubai block ready for when you're back. Switching keeps all your logged history — it only changes what shows on TODAY.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>The week</span><span class="muted" id="planDayN"></span></div>
+      <div class="card-b" id="weekGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Sessions — edit freely</div>
+      <div class="card-b">
+        <div class="muted" style="margin-bottom:.6rem">One exercise per line. Whatever you type here is what shows on TODAY. Change it any time your block changes.</div>
+        <div id="sessEdit"></div>
+        <div class="fg" style="margin-top:.8rem">
+          <div class="fl"><label>Block start date</label><input type="date" id="s-planStart"></div>
+          <div class="fl" style="justify-content:flex-end"><button class="btn p" id="savePlan">Save plan</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BODY ============ -->
+  <div id="v-body" class="hide">
+    <div class="card">
+      <div class="card-h"><span>Weight trend</span><span class="muted" id="wRange"></span></div>
+      <div class="chartbox"><canvas id="wChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Where you are</div>
+      <div class="card-b">
+        <div class="stat3">
+          <div class="sc a"><div class="l">7-day avg</div><div class="v" id="sAvg">—</div><div class="h">kg</div></div>
+          <div class="sc" id="sRateC"><div class="l">Weekly rate</div><div class="v" id="sRate">—</div><div class="h">kg / week</div></div>
+          <div class="sc a"><div class="l">Body fat</div><div class="v" id="sBF">—</div><div class="h">est. from trend</div></div>
+        </div>
+        <div style="margin-top:.8rem">
+          <div class="muted" id="bfBarLbl">Progress to 12%</div>
+          <div class="bar"><i id="bfBar" style="width:0%"></i></div>
+          <div class="muted" id="projTxt">Log weight for a few days and I'll project your finish date.</div>
+          <div id="rateVerdict" class="hide" style="margin-top:.55rem;font-size:11.5px;padding:.5rem .7rem;border-radius:9px"></div>
+          <div class="muted" style="margin-top:.45rem;color:var(--txt3)">Body fat here is <b>estimated from your weight trend</b>, not measured. Trust the direction, not the decimal — and recalibrate below whenever you get a real measurement.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Fuel compliance — last 14 days</div>
+      <div class="card-b">
+        <div class="stat3">
+          <div class="sc a"><div class="l">Protein hit</div><div class="v" id="sProtPct">—</div><div class="h">of days</div></div>
+          <div class="sc a"><div class="l">Avg protein</div><div class="v" id="sProtAvg">—</div><div class="h">g / day</div></div>
+          <div class="sc a"><div class="l">Avg kcal</div><div class="v" id="sKcal">—</div><div class="h">per day</div></div>
+        </div>
+        <div class="muted" style="margin-top:.7rem">Trained days logged: <b id="sTrained" style="color:var(--txt)">0</b> · protein target <b id="sProtTarget" style="color:var(--txt)">—</b>g</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Mind — the quiet compounding</div>
+      <div class="card-b">
+        <div class="stat3">
+          <div class="sc a"><div class="l">Pages</div><div class="v" id="sPages">0</div><div class="h">total read</div></div>
+          <div class="sc a"><div class="l">Books</div><div class="v" id="sBooks">0</div><div class="h">~250 pages each</div></div>
+          <div class="sc a"><div class="l">Avg steps</div><div class="v" id="sSteps">—</div><div class="h">last 14 days</div></div>
+        </div>
+        <div class="muted" style="margin-top:.7rem">10 pages a day is ~15 books a year. That is the whole trick — it never feels like enough on the day it happens.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FUNDED ============ -->
+  <div id="v-trade" class="hide">
+    <div class="card">
+      <div class="card-h"><span>Funded readiness</span><span id="rdyPct" style="font-family:var(--mono);color:var(--acc)">0%</span></div>
+      <div class="card-b">
+        <div class="bar g"><i id="rdyBar" style="width:0%"></i></div>
+        <div class="muted" style="margin-bottom:.5rem">Funded is downstream. You don't decide you're ready — you pass the gates.</div>
+        <div id="gateList"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Backtests to 100</span><span id="btCount" style="font-family:var(--mono);color:var(--txt)">0</span></div>
+      <div class="chartbox"><canvas id="btChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Read accuracy — bias drill</div>
+      <div class="card-b">
+        <div class="stat3">
+          <div class="sc a"><div class="l">Reps</div><div class="v" id="dReps">0</div><div class="h">logged</div></div>
+          <div class="sc" id="dAccC"><div class="l">Accuracy</div><div class="v" id="dAcc">—</div><div class="h">correct calls</div></div>
+          <div class="sc a"><div class="l">Rule streak</div><div class="v" id="rStreak">0</div><div class="h">days clean</div></div>
+        </div>
+        <div class="muted" style="margin-top:.7rem">Predict direction → reveal → score. Accuracy above 60% over 30+ reps means your read is real.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DEEN ============ -->
+  <div id="v-deen" class="hide">
+    <div class="card">
+      <div class="card-h">Last 28 days</div>
+      <div class="card-b">
+        <div class="heat" id="heat"></div>
+        <div class="heatlbl"><span>28 days ago</span><span>today</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">The record</div>
+      <div class="card-b">
+        <div class="stat3">
+          <div class="sc g"><div class="l">All 5</div><div class="v" id="dAll5">—</div><div class="h">of days</div></div>
+          <div class="sc" id="dFajrC"><div class="l">Fajr</div><div class="v" id="dFajr">—</div><div class="h">caught</div></div>
+          <div class="sc a"><div class="l">Qur'an</div><div class="v" id="dQuran">0</div><div class="h">day streak</div></div>
+        </div>
+        <div class="muted" style="margin-top:.7rem">Fajr is the honest one — it tells you whether last night was under control.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Prayer times</div>
+      <div class="card-b">
+        <div class="fg" id="ptGrid"></div>
+        <div class="row right" style="margin-top:.7rem"><button class="btn p" id="savePT">Save times</button></div>
+        <div class="muted" style="margin-top:.5rem">Set these yourself from your local timetable — used for the next-prayer countdown only.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ REVIEW ============ -->
+  <div id="v-review" class="hide">
+    <div class="card">
+      <div class="card-h">Momentum — daily score</div>
+      <div class="chartbox"><canvas id="mChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Send me the week</span><span class="muted">for coaching</span></div>
+      <div class="card-b">
+        <div class="muted" style="margin-bottom:.6rem">Copies a compact summary of your last 7 days — paste it into chat and I can tell you exactly what to change.</div>
+        <button class="btn p" id="digestBtn">Copy week summary</button>
+        <textarea id="digestOut" class="hide" style="margin-top:.6rem;min-height:150px;font-family:var(--mono);font-size:11px"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Knowledge log</span><span class="muted" id="klCount"></span></div>
+      <div class="card-b" id="klList" style="max-height:230px;overflow-y:auto"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">What the data says</div>
+      <div class="card-b" id="insights"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Weekly review</span><span class="muted" id="wkLbl"></span></div>
+      <div class="card-b">
+        <div class="fl full"><label>What worked · what broke · the one fix</label><textarea id="i-review" style="min-height:90px"></textarea></div>
+        <div class="row right" style="margin-top:.7rem"><button class="btn p" id="saveRev">Save review</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Setup</div>
+      <div class="card-b">
+        <div class="fg">
+          <div class="fl"><label>Start weight (kg)</label><input type="number" step="0.1" id="s-startW"></div>
+          <div class="fl"><label>Start body fat (%)</label><input type="number" step="0.5" id="s-startBF"></div>
+          <div class="fl"><label>Target body fat (%)</label><input type="number" step="0.5" id="s-targetBF"></div>
+          <div class="fl"><label>Protein target (g)</label><input type="number" id="s-prot"></div>
+        </div>
+        <div class="row right" style="margin-top:.7rem">
+          <button class="btn p" id="saveSet">Save setup</button>
+        </div>
+        <div style="margin-top:.9rem;padding-top:.8rem;border-top:0.5px solid var(--line)">
+          <div class="muted" style="margin-bottom:.5rem">Optional floors — switch on only what you will actually hold. Fewer is stronger.</div>
+          <div id="optFloors"></div>
+        </div>
+        <div style="margin-top:.9rem;padding-top:.8rem;border-top:0.5px solid var(--line)">
+          <div class="muted" style="margin-bottom:.5rem">Got a real measurement (InBody, calipers, DEXA)? Enter it and the estimate re-bases off your actual number — every projection downstream sharpens.</div>
+          <div class="fg">
+            <div class="fl"><label>Measured body fat (%)</label><input type="number" step="0.1" id="s-measBF" placeholder="e.g. 16.4"></div>
+            <div class="fl" style="justify-content:flex-end"><button class="btn" id="recalBtn">Recalibrate baseline</button></div>
+          </div>
+        </div>
+        <div class="row right" style="margin-top:.9rem">
+          <button class="btn sm" id="expBtn">Backup</button>
+          <button class="btn sm" id="impBtn">Restore</button>
+        </div>
+        <input type="file" id="impFile" accept=".json" class="hide">
+      </div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='triad-v1';
+const PRAYERS=[['fajr','Fajr'],['dhuhr','Dhuhr'],['asr','Asr'],['maghrib','Maghrib'],['isha','Isha']];
+const BASE_FLOORS=[
+  {k:'trained',t:'Trained per plan',h:'lift, conditioning, or a planned rest day'},
+  {k:'protein',t:'Hit protein target',h:'the one macro that protects muscle'},
+  {k:'quran',t:"Qur'an today",h:'any amount counts'},
+  {k:'rules',t:'Followed my trading rules',h:'no rule breaks — tick even on no-trade days'},
+  {k:'steps10k',t:'10k+ steps',h:'auto-ticks when you log 10,000 — free fat loss'},
+  {k:'sleepOk',t:'Lights out on time',h:'the keystone — everything downstream of this'}
+];
+const OPT_FLOORS=[
+  {k:'reading',t:'Read 10 pages',h:'floor is 10 — ~15 books a year'},
+  {k:'meditate',t:'10 min stillness',h:'sit, breathe, no phone'},
+  {k:'deepwork',t:'One deep-work block',h:'60-90 min, one task, no phone'}
+];
+function floors(){return BASE_FLOORS.concat(OPT_FLOORS.filter(f=>S.settings.floors&&S.settings.floors[f.k]));}
+function maxScore(){return 5+floors().length+1;}
+function passMark(){return Math.ceil(maxScore()*0.7);}
+const CTRS=[
+  {k:'bt',t:'Backtests logged',h:'floor is 1 · target 100 total'},
+  {k:'drillReps',t:'Bias drill reps',h:'predict → reveal → score'},
+  {k:'drillCorrect',t:'…of those, correct',h:'be honest, this number is the whole point'}
+];
+const EGYPT_SEED={
+  upperA:{name:'Upper A — Chest + Back',ex:['Incline press','Flat smith press','Chest flys','Lat pulldown','Seated row','Lateral raises','Tricep pushdown ss overhead','Curls','30 min incline walk']},
+  lowerA:{name:'Lower A — Quads + sprints',ex:['6 x 30m sprints (first, fresh)','Squat or leg press','Leg extension','Leg curl','Calf raises','Abs','30 min incline walk']},
+  upperB:{name:'Upper B — Delts + Arms',ex:['Overhead press','Pull ups','High row','Lateral raises','Reverse fly','Face pulls','Incline curls','Hammer curls','Wrist curls','30 min incline walk']},
+  lowerB:{name:'Lower B — Posterior chain',ex:['Romanian deadlift','Hip thrust','Leg curl','Back extension','Calf raises','Abs','30 min incline walk']},
+  upperC:{name:'Upper C — Back + Chest + Arms',ex:['Seated row','Incline press','Dips','Flat smith press','Preacher curls','Bayesian curls','Lateral raises','Triceps superset','30 min incline walk']},
+  engine:{name:'Engine — Helgerud 4x4',ex:['Warm-up 10 min','4 x 4 min hard (~90% max HR) / 3 min easy','Cool-down + deep stretch 10 min']},
+  rest:{name:'Full rest',ex:['Nothing. Walk if you want.','This is where it gets built.']}
+};
+const DUBAI_SEED={
+  upperA:{name:'Upper A — Chest + Back',ex:['Incline press','Overhead shoulder press','Lat pulldown','Seated row','Chest flys','Lateral raises','Tricep pushdown ss overhead','30 min incline walk']},
+  lowerPlyo:{name:'Lower + Plyos',ex:['Box jumps 3x5 (step down)','Lateral bounds 3x5 / side','Broad jumps 2x5','Squat or leg press','Romanian deadlift','Leg extension ss Leg curl','Calf raises ss Hanging leg raise','30 min incline walk']},
+  upperB:{name:'Upper B — Delts + Arms',ex:['Overhead press ss Pull ups','Seated row x2 failure','Reverse flys ss Face pulls','Incline curls ss Wrist curls','Hammer curls','30 min incline walk']},
+  upperC:{name:'Upper C — Back + Arms + Chest',ex:['Incline press ss High row','Lat pulldown ss Dips','Preacher curls ss Lateral raises','Normal curls ss Tricep pushdown','30 min incline walk']},
+  engine:{name:'Football Engine',ex:['Warm-up jog + dynamic stretch 8 min','Tempo runs 15s hard / 45s walk x10','Shuttle endurance 20m, 60s on / 60s off x5','Fast feet: ladder or cones 8 min','Cool-down + deep stretch 10 min']},
+  speed:{name:'Speed + Agility',ex:['Warm-up + dynamics + 3 build-ups 10 min','Sprints 6 x 30m, walk back = rest','Shuttles 5-10-5 x6, stay low','Reactive feet 15-20s x6','Box agility 5m square x4 each way','Finisher: 10 x 20m @ 90%, every 30s','Stretch: quads, hip flexors, adductors']},
+  rest:{name:'Full rest',ex:['Nothing. Walk if you want.','This is where it gets built.']}
+};
+const BLOCKS_SEED={
+  egypt:{name:'Egypt block',week:{0:'rest',1:'upperA',2:'lowerA',3:'upperB',4:'engine',5:'upperC',6:'lowerB'},sessions:EGYPT_SEED},
+  dubai:{name:'Dubai block',week:{0:'rest',1:'upperA',2:'lowerPlyo',3:'upperB',4:'engine',5:'upperC',6:'speed'},sessions:DUBAI_SEED}
+};
+const DEF={settings:{startW:89,startBF:18,targetBF:12,proteinTarget:200,
+  pt:{fajr:'04:20',dhuhr:'12:30',asr:'15:50',maghrib:'19:05',isha:'20:35'},strategy:false,
+  floors:{reading:true,meditate:false,deepwork:false},
+  blocks:BLOCKS_SEED,active:'egypt',plan:{start:null}},
+  days:{},reviews:{}};
+
+let S=JSON.parse(JSON.stringify(DEF)), sel=null, wChart=null, btChart=null, mChart=null;
+
+/* ---------- storage ---------- */
+function load(){
+  try{const r=localStorage.getItem(KEY);
+    if(r){const p=JSON.parse(r);
+      S.settings=Object.assign({},DEF.settings,p.settings||{});
+      S.settings.pt=Object.assign({},DEF.settings.pt,(p.settings&&p.settings.pt)||{});
+      S.settings.floors=Object.assign({},DEF.settings.floors,(p.settings&&p.settings.floors)||{});
+      const op=(p.settings&&p.settings.plan)||{};
+      S.settings.plan={start:op.start||null};
+      S.settings.blocks=JSON.parse(JSON.stringify(BLOCKS_SEED));
+      if(p.settings&&p.settings.blocks)Object.keys(p.settings.blocks).forEach(id=>{S.settings.blocks[id]=p.settings.blocks[id];});
+      else if(op.week&&op.sessions){S.settings.blocks.egypt={name:'Egypt block',week:op.week,sessions:op.sessions};}
+      S.settings.active=(p.settings&&p.settings.active)||'egypt';
+      if(!S.settings.blocks[S.settings.active])S.settings.active=Object.keys(S.settings.blocks)[0];
+      S.days=p.days||{}; S.reviews=p.reviews||{};}
+  }catch(e){}
+}
+function save(quiet){
+  try{localStorage.setItem(KEY,JSON.stringify(S)); if(!quiet)toast('Saved');}
+  catch(e){toast('Save failed');}
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ---------- dates ---------- */
+function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){return ds(new Date());}
+function shift(str,n){const d=new Date(str+'T00:00:00');d.setDate(d.getDate()+n);return ds(d);}
+function dayName(str){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(str+'T00:00:00').getDay()];}
+function pretty(str){const d=new Date(str+'T00:00:00');
+  return dayName(str)+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];}
+function weekKey(str){const d=new Date(str+'T00:00:00');const t=new Date(d);
+  t.setDate(d.getDate()-((d.getDay()+6)%7));return ds(t);}
+
+function D(k){ if(!S.days[k]) S.days[k]={prayers:{}}; if(!S.days[k].prayers) S.days[k].prayers={}; return S.days[k]; }
+function has(k){return !!S.days[k];}
+function sortedDays(){return Object.keys(S.days).sort();}
+
+/* ---------- scoring ---------- */
+function prayN(d){return PRAYERS.reduce((a,p)=>a+(d.prayers&&d.prayers[p[0]]?1:0),0);}
+function score(k){
+  if(!has(k))return 0;
+  const d=S.days[k];
+  let s=prayN(d);
+  floors().forEach(f=>{if(d[f.k])s++;});
+  if((d.bt||0)>0||(d.drillReps||0)>0)s++;
+  return s;
+}
+function streak(){
+  const pm=passMark();
+  let cur=today(); if(score(cur)<pm) cur=shift(cur,-1);
+  let n=0, misses=0;
+  for(let i=0;i<400;i++){
+    if(score(cur)>=pm){n++;misses=0;}
+    else{misses++; if(misses>=2)break;}
+    cur=shift(cur,-1);
+  }
+  return n;
+}
+function ruleStreak(){
+  let cur=today(); if(!(has(cur)&&S.days[cur].rules)) cur=shift(cur,-1);
+  let n=0;
+  for(let i=0;i<400;i++){
+    if(has(cur)&&S.days[cur].rules){n++;cur=shift(cur,-1);}else break;
+  }
+  return n;
+}
+function totals(){
+  let bt=0,reps=0,corr=0,tr=0,pages=0;
+  sortedDays().forEach(k=>{const d=S.days[k];bt+=d.bt||0;reps+=d.drillReps||0;corr+=d.drillCorrect||0;
+    if(d.trained)tr++; pages+=d.pages||0;});
+  return {bt,reps,corr,tr,pages};
+}
+function B(){return S.settings.blocks[S.settings.active];}
+function sessionFor(k){
+  const b=B(); if(!b)return null;
+  const key=b.week[new Date(k+'T00:00:00').getDay()];
+  return b.sessions[key]||null;
+}
+function blockDay(k){
+  const st=S.settings.plan.start; if(!st)return null;
+  const n=Math.round((new Date(k+'T00:00:00')-new Date(st+'T00:00:00'))/86400000)+1;
+  return n>0?n:null;
+}
+
+/* ---------- body maths ---------- */
+function weights(){return sortedDays().filter(k=>typeof S.days[k].weight==='number'&&S.days[k].weight>0)
+  .map(k=>({d:k,w:S.days[k].weight}));}
+function rollAvg(arr,n){return arr.map((_,i)=>{const s=arr.slice(Math.max(0,i-n+1),i+1);
+  return +(s.reduce((a,b)=>a+b.w,0)/s.length).toFixed(2);});}
+function bodyStats(){
+  const ws=weights(); const st=S.settings;
+  if(!ws.length)return null;
+  const last=ws.slice(-7);
+  const avg=last.reduce((a,b)=>a+b.w,0)/last.length;
+  // weekly rate from a simple slope over the last 14 logged points
+  const pts=ws.slice(-14); let rate=null;
+  if(pts.length>=4){
+    const d0=new Date(pts[0].d+'T00:00:00'), dn=new Date(pts[pts.length-1].d+'T00:00:00');
+    const days=(dn-d0)/86400000;
+    if(days>=5) rate=+(((pts[pts.length-1].w-pts[0].w)/days)*7).toFixed(2);
+  }
+  const startLean=st.startW*(1-st.startBF/100);
+  const startFat=st.startW-startLean;
+  const lost=st.startW-avg;
+  const fatNow=Math.max(0.5,startFat-0.85*lost);
+  const leanNow=Math.max(1,startLean-0.15*lost);
+  const bf=+(fatNow/(fatNow+leanNow)*100).toFixed(1);
+  const targetW=+(leanNow/(1-st.targetBF/100)).toFixed(1);
+  let eta=null,weeksLeft=null;
+  if(rate!==null&&rate<-0.05&&avg>targetW){
+    weeksLeft=+((avg-targetW)/Math.abs(rate)).toFixed(1);
+    const d=new Date(); d.setDate(d.getDate()+Math.round(weeksLeft*7)); eta=d;
+  }
+  const prog=Math.max(0,Math.min(100,(st.startBF-bf)/(st.startBF-st.targetBF)*100));
+  return {avg:+avg.toFixed(1),rate,bf,targetW,eta,weeksLeft,prog,n:ws.length};
+}
+
+/* ---------- gates ---------- */
+function gates(){
+  const t=totals(), rs=ruleStreak();
+  const acc=t.reps?t.corr/t.reps*100:0;
+  return [
+    {n:'Written strategy — one page',ok:!!S.settings.strategy,
+     d:S.settings.strategy?'Done. Everything else is measured against it.':'Rules on one page: setup, entry, stop, target, risk. Tick it in Setup.'},
+    {n:'100 backtests logged',ok:t.bt>=100,d:t.bt+' / 100 logged'},
+    {n:'Read accuracy ≥ 60% over 30+ reps',ok:t.reps>=30&&acc>=60,
+     d:t.reps?Math.round(acc)+'% over '+t.reps+' reps':'No drill reps yet'},
+    {n:'20 straight days without a rule break',ok:rs>=20,d:rs+' / 20 days clean'}
+  ];
+}
+function readiness(){const g=gates();return Math.round(g.filter(x=>x.ok).length/g.length*100);}
+
+/* ---------- next prayer ---------- */
+function nextPrayer(){
+  const now=new Date(), mins=now.getHours()*60+now.getMinutes();
+  let best=null;
+  PRAYERS.forEach(([k,label])=>{
+    const v=S.settings.pt[k]; if(!v)return;
+    const [h,m]=v.split(':').map(Number); if(isNaN(h))return;
+    const t=h*60+m;
+    if(t>mins&&(!best||t<best.t))best={t,label};
+  });
+  if(!best){
+    const v=S.settings.pt.fajr;
+    if(v){const [h,m]=v.split(':').map(Number);
+      return {label:'Fajr',mins:(24*60-mins)+(h*60+m)};}
+    return null;
+  }
+  return {label:best.label,mins:best.t-mins};
+}
+
+/* ---------- render: TODAY ---------- */
+function rToday(){
+  const k=sel, d=D(k), isToday=(k===today());
+  document.getElementById('dayLbl').innerHTML=(isToday?'Today · ':'')+'<span>'+pretty(k)+'</span>';
+  document.getElementById('nextDay').disabled=(k>=today());
+
+  const np=nextPrayer(), el=document.getElementById('nextPray');
+  if(np){const h=Math.floor(np.mins/60),m=np.mins%60;
+    el.innerHTML='<div class="l">Next · '+np.label+'</div><div class="r">'+(h?h+'h ':'')+m+'m</div>';
+    el.style.display='flex';}
+  else el.style.display='none';
+
+  const sess=sessionFor(k), bd=blockDay(k);
+  document.getElementById('sessTitle').textContent=sess?sess.name:"Today's session";
+  document.getElementById('dayN').textContent=bd?('Day '+bd):'';
+  document.getElementById('sessBody').innerHTML=sess
+    ? '<div style="display:flex;flex-direction:column;gap:5px">'+sess.ex.map((e,i)=>
+        '<div style="display:flex;gap:8px;font-size:12.5px"><span style="color:var(--txt3);font-family:var(--mono);min-width:14px">'+
+        (i+1)+'</span><span>'+e+'</span></div>').join('')+'</div>'+
+      '<div class="muted" style="margin-top:.6rem">2 working sets per exercise · last set to failure on isolations, ~1 RIR on compounds.</div>'
+    : '<div class="muted">No session set for this day — assign one in PLAN.</div>';
+
+  const sc=score(k), mx=maxScore(), pm=passMark();
+  document.getElementById('pScore').textContent=sc+'/'+mx;
+  document.getElementById('pScoreS').textContent=sc>=pm?'day counts':'need '+pm;
+  const bs=bodyStats();
+  document.getElementById('pBF').textContent=bs?bs.bf+'%':'—';
+  document.getElementById('pRdy').textContent=readiness()+'%';
+  document.getElementById('streakN').textContent=streak();
+
+  document.getElementById('prayCount').textContent=prayN(d)+'/5';
+  document.getElementById('prayRow').innerHTML=PRAYERS.map(([pk,lbl])=>
+    '<div class="pbtn'+(d.prayers[pk]?' on':'')+'" data-p="'+pk+'"><div class="pn">'+lbl+'</div><div class="pc">'+(d.prayers[pk]?'✓':'·')+'</div></div>').join('');
+
+  document.getElementById('floorList').innerHTML=floors().map(f=>
+    '<div class="flr'+(d[f.k]?' on':'')+'" data-f="'+f.k+'">'+
+    '<div class="bx"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></div>'+
+    '<div class="ft">'+f.t+'<div class="fh">'+f.h+'</div></div></div>').join('');
+
+  document.getElementById('ctrList').innerHTML=CTRS.map(c=>
+    '<div class="ctr"><div class="ct">'+c.t+'<div class="ch">'+c.h+'</div></div>'+
+    '<button class="cbtn" data-c="'+c.k+'" data-v="-1">−</button>'+
+    '<div class="cval">'+(d[c.k]||0)+'</div>'+
+    '<button class="cbtn" data-c="'+c.k+'" data-v="1">+</button></div>').join('');
+
+  document.getElementById('i-weight').value=d.weight??'';
+  document.getElementById('i-sleep').value=d.sleepH??'';
+  document.getElementById('i-prot').value=d.proteinG??'';
+  document.getElementById('i-kcal').value=d.kcal??'';
+  document.getElementById('i-pages').value=d.pages??'';
+  document.getElementById('i-steps').value=d.steps??'';
+  document.getElementById('i-learned').value=d.learned||'';
+  document.getElementById('i-notes').value=d.notes||'';
+}
+
+/* ---------- render: PLAN ---------- */
+const DAYNAMES=[['1','Mon'],['2','Tue'],['3','Wed'],['4','Thu'],['5','Fri'],['6','Sat'],['0','Sun']];
+function rPlan(){
+  document.getElementById('blockChips').innerHTML=Object.keys(S.settings.blocks).map(id=>
+    '<button class="btn'+(S.settings.active===id?' p':'')+'" data-blk="'+id+'">'+S.settings.blocks[id].name+'</button>').join('');
+  const P=B(), keys=Object.keys(P.sessions);
+  const bd=blockDay(today());
+  document.getElementById('planDayN').textContent=bd?('day '+bd+' of the block'):'set a start date';
+  document.getElementById('weekGrid').innerHTML=DAYNAMES.map(([i,nm])=>{
+    const isToday=(+i===new Date().getDay());
+    return '<div style="display:flex;align-items:center;gap:9px;padding:.42rem 0;border-bottom:0.5px solid var(--line)">'+
+      '<div style="width:34px;font-size:11px;font-weight:800;letter-spacing:.04em;color:'+(isToday?'var(--acc)':'var(--txt2)')+'">'+nm+'</div>'+
+      '<select data-wd="'+i+'" style="flex:1">'+keys.map(k=>
+        '<option value="'+k+'"'+(P.week[i]===k?' selected':'')+'>'+P.sessions[k].name+'</option>').join('')+'</select></div>';
+  }).join('');
+  document.getElementById('sessEdit').innerHTML=keys.map(k=>
+    '<div style="margin-bottom:.75rem"><label style="font-size:10px;color:var(--txt2);font-weight:600;text-transform:uppercase;letter-spacing:.04em">'+
+    P.sessions[k].name+'</label>'+
+    '<input type="text" data-sn="'+k+'" value="'+P.sessions[k].name.replace(/"/g,'&quot;')+'" style="margin:4px 0 5px">'+
+    '<textarea data-sx="'+k+'" style="min-height:'+Math.min(150,28+P.sessions[k].ex.length*17)+'px">'+
+    P.sessions[k].ex.join('\n')+'</textarea></div>').join('');
+  document.getElementById('s-planStart').value=S.settings.plan.start||today();
+}
+
+/* ---------- render: BODY ---------- */
+function rBody(){
+  const ws=weights(), st=S.settings;
+  document.getElementById('wRange').textContent=ws.length?ws.length+' entries':'no data';
+  const labels=ws.map(x=>x.d.slice(5)), raw=ws.map(x=>x.w), avg=rollAvg(ws,7);
+  if(wChart)wChart.destroy();
+  wChart=new Chart(document.getElementById('wChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Weight',data:raw,borderColor:'rgba(255,255,255,0.22)',pointRadius:ws.length>30?0:2,
+       pointBackgroundColor:'rgba(255,255,255,0.35)',borderWidth:1.2,tension:.25,fill:false},
+      {label:'7-day avg',data:avg,borderColor:'#E8B339',backgroundColor:'rgba(232,179,57,.07)',
+       pointRadius:0,borderWidth:2.4,tension:.3,fill:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' kg'}}},
+      scales:{x:{grid:{display:false},ticks:{color:'#5e5e63',font:{size:9},maxTicksLimit:7}},
+              y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#5e5e63',font:{size:9}}}}}
+  });
+
+  const bs=bodyStats();
+  document.getElementById('sAvg').textContent=bs?bs.avg:'—';
+  document.getElementById('sBF').textContent=bs?bs.bf+'%':'—';
+  const rEl=document.getElementById('sRate'), rC=document.getElementById('sRateC');
+  if(bs&&bs.rate!==null){rEl.textContent=(bs.rate>0?'+':'')+bs.rate;
+    rC.className='sc '+(bs.rate<0?'g':'b');}
+  else{rEl.textContent='—';rC.className='sc';}
+
+  document.getElementById('bfBar').style.width=(bs?bs.prog:0)+'%';
+  document.getElementById('bfBarLbl').innerHTML='Progress to '+st.targetBF+'% — <b style="color:var(--txt)">'+
+    (bs?Math.round(bs.prog):0)+'%</b> of the way';
+  const pt=document.getElementById('projTxt');
+  if(bs&&bs.eta) pt.innerHTML='At '+Math.abs(bs.rate)+' kg/week you reach <b style="color:var(--txt)">'+st.targetBF+
+    '%</b> around <b style="color:var(--acc)">'+pretty(ds(bs.eta))+'</b> — target weight ~'+bs.targetW+' kg ('+bs.weeksLeft+' weeks).';
+  else if(bs&&bs.rate!==null&&bs.rate>=-0.05) pt.textContent='Weight is flat or rising — no finish date to project. Check the fuel numbers below.';
+  else pt.textContent='Log weight daily for ~a week and a finish date appears here.';
+
+  const rv=document.getElementById('rateVerdict');
+  if(bs&&bs.rate!==null){
+    const pct=Math.abs(bs.rate)/bs.avg*100;
+    let txt,col,bgc;
+    if(bs.rate>0.05){txt='Weight is trending <b>up</b> ('+bs.rate+' kg/wk). If that is not deliberate, the deficit is gone — check the fuel numbers below.';col='var(--bad)';bgc='var(--badbg)';}
+    else if(pct<0.25){txt='Losing <b>'+pct.toFixed(2)+'%</b> of bodyweight a week — <b>too slow</b> to hit 12% in any reasonable window. Tighten the food or add steps.';col='var(--acc)';bgc='var(--accbg)';}
+    else if(pct<=1.0){txt='Losing <b>'+pct.toFixed(2)+'%</b> a week — <b>the sweet spot</b>. Fast enough to see it, slow enough to keep the muscle. Do not touch anything.';col='var(--good)';bgc='var(--goodbg)';}
+    else{txt='Losing <b>'+pct.toFixed(2)+'%</b> a week — <b>too fast</b>. Above 1% you start paying in muscle and your lifts go first. Add ~200 kcal.';col='var(--bad)';bgc='var(--badbg)';}
+    rv.innerHTML=txt; rv.style.color=col; rv.style.background=bgc; rv.classList.remove('hide');
+  } else rv.classList.add('hide');
+
+  const days=sortedDays().slice(-14).map(k=>S.days[k]);
+  const protDays=days.filter(d=>d.protein).length;
+  document.getElementById('sProtPct').textContent=days.length?Math.round(protDays/days.length*100)+'%':'—';
+  const pg=days.filter(d=>d.proteinG>0).map(d=>d.proteinG);
+  document.getElementById('sProtAvg').textContent=pg.length?Math.round(pg.reduce((a,b)=>a+b,0)/pg.length):'—';
+  const kc=days.filter(d=>d.kcal>0).map(d=>d.kcal);
+  document.getElementById('sKcal').textContent=kc.length?Math.round(kc.reduce((a,b)=>a+b,0)/kc.length):'—';
+  document.getElementById('sTrained').textContent=totals().tr;
+  document.getElementById('sProtTarget').textContent=st.proteinTarget;
+  const T=totals();
+  document.getElementById('sPages').textContent=T.pages;
+  document.getElementById('sBooks').textContent=(T.pages/250).toFixed(1);
+  const stp=days.filter(d=>d.steps>0).map(d=>d.steps);
+  document.getElementById('sSteps').textContent=stp.length?Math.round(stp.reduce((a,b)=>a+b,0)/stp.length).toLocaleString():'—';
+}
+
+/* ---------- render: FUNDED ---------- */
+function rTrade(){
+  const g=gates(), r=readiness(), t=totals();
+  document.getElementById('rdyPct').textContent=r+'%';
+  document.getElementById('rdyBar').style.width=r+'%';
+  document.getElementById('gateList').innerHTML=g.map(x=>
+    '<div class="gate'+(x.ok?' pass':'')+'"><div class="gicon">'+(x.ok?'✓':'')+'</div>'+
+    '<div class="gt"><div class="gn">'+x.n+'</div><div class="gd">'+x.d+'</div></div></div>').join('');
+
+  document.getElementById('btCount').textContent=t.bt+' / 100';
+  const ks=sortedDays(); let run=0; const labels=[],data=[];
+  ks.forEach(k=>{run+=S.days[k].bt||0;labels.push(k.slice(5));data.push(run);});
+  if(btChart)btChart.destroy();
+  btChart=new Chart(document.getElementById('btChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Backtests',data,borderColor:'#1FB57A',backgroundColor:'rgba(31,181,122,.08)',
+       fill:true,tension:.25,pointRadius:0,borderWidth:2.2},
+      {label:'Goal',data:labels.map(()=>100),borderColor:'rgba(255,255,255,.18)',
+       borderDash:[5,5],pointRadius:0,borderWidth:1,fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:'#5e5e63',font:{size:9},maxTicksLimit:7}},
+              y:{beginAtZero:true,suggestedMax:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#5e5e63',font:{size:9}}}}}
+  });
+
+  document.getElementById('dReps').textContent=t.reps;
+  const accEl=document.getElementById('dAcc'), accC=document.getElementById('dAccC');
+  if(t.reps){const a=Math.round(t.corr/t.reps*100);accEl.textContent=a+'%';
+    accC.className='sc '+(a>=60?'g':a>=45?'a':'b');}
+  else{accEl.textContent='—';accC.className='sc';}
+  document.getElementById('rStreak').textContent=ruleStreak();
+}
+
+/* ---------- render: DEEN ---------- */
+function rDeen(){
+  let html='';
+  for(let i=27;i>=0;i--){
+    const k=shift(today(),-i), n=has(k)?prayN(S.days[k]):0;
+    html+='<div class="hcell'+(n?' p'+n:'')+'" title="'+k+' — '+n+'/5"></div>';
+  }
+  document.getElementById('heat').innerHTML=html;
+
+  const ks=sortedDays().filter(k=>k>=shift(today(),-27));
+  const all5=ks.filter(k=>prayN(S.days[k])===5).length;
+  const fajr=ks.filter(k=>S.days[k].prayers&&S.days[k].prayers.fajr).length;
+  document.getElementById('dAll5').textContent=ks.length?Math.round(all5/ks.length*100)+'%':'—';
+  const fEl=document.getElementById('dFajr'), fC=document.getElementById('dFajrC');
+  if(ks.length){const p=Math.round(fajr/ks.length*100);fEl.textContent=p+'%';
+    fC.className='sc '+(p>=80?'g':p>=50?'a':'b');}
+  else{fEl.textContent='—';fC.className='sc';}
+
+  let qs=0,cur=today();
+  if(!(has(cur)&&S.days[cur].quran))cur=shift(cur,-1);
+  for(let i=0;i<400;i++){if(has(cur)&&S.days[cur].quran){qs++;cur=shift(cur,-1);}else break;}
+  document.getElementById('dQuran').textContent=qs;
+
+  document.getElementById('ptGrid').innerHTML=PRAYERS.map(([k,l])=>
+    '<div class="fl"><label>'+l+'</label><input type="time" data-pt="'+k+'" value="'+(S.settings.pt[k]||'')+'"></div>').join('');
+}
+
+/* ---------- render: REVIEW ---------- */
+function rReview(){
+  const ks=sortedDays();
+  const labels=ks.map(k=>k.slice(5)), data=ks.map(k=>score(k));
+  if(mChart)mChart.destroy();
+  mChart=new Chart(document.getElementById('mChart'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Score',data,
+      backgroundColor:data.map(v=>v>=passMark()?'#E8B339':v>=passMark()*0.55?'rgba(232,179,57,.45)':'rgba(226,87,76,.5)'),
+      borderRadius:3,barPercentage:.8}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.parsed.y+'/'+maxScore()}}},
+      scales:{x:{grid:{display:false},ticks:{color:'#5e5e63',font:{size:9},maxTicksLimit:8}},
+              y:{min:0,max:maxScore(),grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#5e5e63',font:{size:9},stepSize:2}}}}
+  });
+
+  const kl=sortedDays().filter(k=>S.days[k].learned&&S.days[k].learned.trim()).reverse();
+  document.getElementById('klCount').textContent=kl.length?kl.length+' entries':'';
+  document.getElementById('klList').innerHTML=kl.length
+    ? kl.map(k=>'<div class="ins"><span class="dot" style="font-family:var(--mono);font-size:10px">'+k.slice(5)+
+        '</span><span>'+S.days[k].learned.replace(/</g,'&lt;')+'</span></div>').join('')
+    : '<div class="muted">One line a day. In three months this is the most valuable screen in the app.</div>';
+
+  // insights
+  const out=[];
+  const scored=ks.filter(k=>score(k)>0);
+  if(scored.length<4) out.push('Log a few more days and this fills with patterns from your own data.');
+  else{
+    const l7=scored.slice(-7), p7=scored.slice(-14,-7);
+    const mx=maxScore();
+    const a=l7.reduce((x,k)=>x+score(k),0)/l7.length;
+    if(p7.length){const b=p7.reduce((x,k)=>x+score(k),0)/p7.length;
+      out.push('Last 7 days average <b>'+a.toFixed(1)+'/'+mx+'</b> vs <b>'+b.toFixed(1)+'</b> the week before — '+
+        (a>b?'trending up.':a<b?'slipping. Look at which floor keeps failing.':'holding steady.'));}
+    else out.push('Last 7 days average <b>'+a.toFixed(1)+'/'+mx+'</b>.');
+
+    const good=scored.filter(k=>(S.days[k].sleepH||0)>=7), bad=scored.filter(k=>S.days[k].sleepH>0&&S.days[k].sleepH<7);
+    if(good.length>=3&&bad.length>=3){
+      const g=good.reduce((x,k)=>x+score(k),0)/good.length, b=bad.reduce((x,k)=>x+score(k),0)/bad.length;
+      out.push('On 7h+ sleep you score <b>'+g.toFixed(1)+'</b>; under 7h you score <b>'+b.toFixed(1)+'</b>. '+
+        (g-b>=1?'Sleep is the lever, exactly as expected.':'Sleep is not the limiter right now.'));
+    }
+    const byD={};
+    scored.forEach(k=>{const n=dayName(k);(byD[n]=byD[n]||[]).push(score(k));});
+    const arr=Object.keys(byD).filter(n=>byD[n].length>=2)
+      .map(n=>({n,v:byD[n].reduce((a,b)=>a+b,0)/byD[n].length}));
+    if(arr.length>=3){arr.sort((a,b)=>b.v-a.v);
+      out.push('Strongest day: <b>'+arr[0].n+'</b> ('+arr[0].v.toFixed(1)+'). Weakest: <b>'+arr[arr.length-1].n+
+        '</b> ('+arr[arr.length-1].v.toFixed(1)+') — plan that day differently.');}
+    const t=totals();
+    if(t.bt>0){const per=(t.bt/scored.length).toFixed(1);
+      out.push('Backtests are averaging <b>'+per+'/day</b>. At that pace 100 lands in about <b>'+
+        Math.ceil((100-t.bt)/Math.max(0.2,t.bt/scored.length))+' days</b>.');}
+    const on=scored.filter(k=>S.days[k].sleepOk), off=scored.filter(k=>!S.days[k].sleepOk);
+    if(on.length>=3&&off.length>=3){
+      const fo=on.filter(k=>S.days[k].prayers&&S.days[k].prayers.fajr).length/on.length*100;
+      const ff=off.filter(k=>S.days[k].prayers&&S.days[k].prayers.fajr).length/off.length*100;
+      out.push('Lights out on time → Fajr caught <b>'+Math.round(fo)+'%</b> of the time. Late nights → <b>'+Math.round(ff)+'%</b>. '+
+        (fo-ff>=15?'That gap is the whole argument for the bedtime.':'Bedtime is not what is costing you Fajr right now.'));
+    }
+    const fj=scored.slice(-14).filter(k=>S.days[k].prayers&&S.days[k].prayers.fajr).length;
+    out.push('Fajr caught <b>'+fj+'</b> of the last '+Math.min(14,scored.length)+' logged days.');
+  }
+  document.getElementById('insights').innerHTML=out.map(t=>'<div class="ins"><span class="dot">▸</span><span>'+t+'</span></div>').join('');
+
+  const wk=weekKey(today());
+  document.getElementById('wkLbl').textContent='week of '+pretty(wk);
+  document.getElementById('i-review').value=S.reviews[wk]||'';
+
+  document.getElementById('s-startW').value=S.settings.startW;
+  document.getElementById('s-startBF').value=S.settings.startBF;
+  document.getElementById('s-targetBF').value=S.settings.targetBF;
+  document.getElementById('s-prot').value=S.settings.proteinTarget;
+  document.getElementById('optFloors').innerHTML=OPT_FLOORS.map(f=>
+    '<div class="flr'+(S.settings.floors[f.k]?' on':'')+'" data-of="'+f.k+'">'+
+    '<div class="bx"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></div>'+
+    '<div class="ft">'+f.t+'<div class="fh">'+f.h+'</div></div></div>').join('');
+}
+
+/* ---------- render all ---------- */
+let view='today';
+function render(){
+  rToday();
+  if(view==='plan')rPlan();
+  if(view==='body')rBody();
+  if(view==='trade')rTrade();
+  if(view==='deen')rDeen();
+  if(view==='review')rReview();
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  view=t.dataset.t;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  ['today','plan','body','trade','deen','review'].forEach(v=>
+    document.getElementById('v-'+v).classList.toggle('hide',v!==view));
+  render();
+});
+
+document.getElementById('prayRow').addEventListener('click',e=>{
+  const b=e.target.closest('.pbtn'); if(!b)return;
+  const d=D(sel); d.prayers[b.dataset.p]=!d.prayers[b.dataset.p];
+  save(true); render();
+});
+document.getElementById('floorList').addEventListener('click',e=>{
+  const f=e.target.closest('.flr'); if(!f)return;
+  const d=D(sel); d[f.dataset.f]=!d[f.dataset.f];
+  save(true); render();
+});
+document.getElementById('ctrList').addEventListener('click',e=>{
+  const b=e.target.closest('.cbtn'); if(!b)return;
+  const d=D(sel), k=b.dataset.c, v=+b.dataset.v;
+  d[k]=Math.max(0,(d[k]||0)+v);
+  if(k==='drillReps'&&d.drillCorrect>d.drillReps)d.drillCorrect=d.drillReps;
+  if(k==='drillCorrect'&&d.drillCorrect>(d.drillReps||0)){d.drillCorrect=d.drillReps||0;toast('Log the rep first');}
+  save(true); render();
+});
+document.getElementById('saveDay').onclick=()=>{
+  const d=D(sel), num=id=>{const v=document.getElementById(id).value;return v===''?undefined:+v;};
+  d.weight=num('i-weight'); d.sleepH=num('i-sleep');
+  d.proteinG=num('i-prot'); d.kcal=num('i-kcal');
+  d.pages=num('i-pages'); d.steps=num('i-steps');
+  d.learned=document.getElementById('i-learned').value;
+  d.notes=document.getElementById('i-notes').value;
+  if(d.pages!==undefined&&d.pages>=10)d.reading=true;
+  if(d.steps!==undefined&&d.steps>=10000)d.steps10k=true;
+  if(d.proteinG!==undefined&&d.proteinG>=S.settings.proteinTarget)d.protein=true;
+  if(d.sleepH!==undefined&&d.sleepH>=7)d.sleepOk=true;
+  save(); render();
+};
+document.getElementById('prevDay').onclick=()=>{sel=shift(sel,-1);render();};
+document.getElementById('nextDay').onclick=()=>{if(sel<today()){sel=shift(sel,1);render();}};
+
+document.getElementById('blockChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-blk]'); if(!b)return;
+  S.settings.active=b.dataset.blk; save(true); render(); toast(B().name+' active');
+});
+document.getElementById('savePlan').onclick=()=>{
+  const P=B();
+  document.querySelectorAll('[data-wd]').forEach(sel=>{P.week[sel.dataset.wd]=sel.value;});
+  document.querySelectorAll('[data-sn]').forEach(i=>{
+    const v=i.value.trim(); if(v)P.sessions[i.dataset.sn].name=v;});
+  document.querySelectorAll('[data-sx]').forEach(t=>{
+    P.sessions[t.dataset.sx].ex=t.value.split('\n').map(x=>x.trim()).filter(Boolean);});
+  S.settings.plan.start=document.getElementById('s-planStart').value||today();
+  save(); render(); toast('Plan saved');
+};
+document.getElementById('optFloors').addEventListener('click',e=>{
+  const f=e.target.closest('[data-of]'); if(!f)return;
+  const k=f.dataset.of;
+  S.settings.floors[k]=!S.settings.floors[k];
+  save(true); rReview(); rToday();
+});
+document.getElementById('savePT').onclick=()=>{
+  document.querySelectorAll('[data-pt]').forEach(i=>{S.settings.pt[i.dataset.pt]=i.value;});
+  save(); render();
+};
+document.getElementById('saveRev').onclick=()=>{
+  S.reviews[weekKey(today())]=document.getElementById('i-review').value; save();
+};
+document.getElementById('saveSet').onclick=()=>{
+  const g=id=>+document.getElementById(id).value;
+  S.settings.startW=g('s-startW')||S.settings.startW;
+  S.settings.startBF=g('s-startBF')||S.settings.startBF;
+  S.settings.targetBF=g('s-targetBF')||S.settings.targetBF;
+  S.settings.proteinTarget=g('s-prot')||S.settings.proteinTarget;
+  save(); render();
+};
+
+document.getElementById('recalBtn').onclick=()=>{
+  const v=+document.getElementById('s-measBF').value;
+  if(!v||v<=3||v>50){toast('Enter a measured body fat %');return;}
+  const bs=bodyStats();
+  if(!bs){toast('Log some weights first');return;}
+  S.settings.startW=bs.avg; S.settings.startBF=v;
+  document.getElementById('s-measBF').value='';
+  save(); render(); toast('Baseline reset to '+v+'% at '+bs.avg+'kg');
+};
+function digest(){
+  const ks=sortedDays().slice(-7), bs=bodyStats(), T=totals(), mx=maxScore();
+  const L=[];
+  L.push('TRIAD — last 7 days ('+(ks[0]||today())+' to '+today()+')');
+  L.push('Block: '+B().name+(blockDay(today())?' · day '+blockDay(today()):''));
+  L.push('Streak: '+streak()+' days · avg score '+(ks.length?(ks.reduce((a,k)=>a+score(k),0)/ks.length).toFixed(1):'0')+'/'+mx);
+  if(bs)L.push('Weight: '+bs.avg+'kg (7d avg) · rate '+(bs.rate===null?'n/a':bs.rate+' kg/wk')+' · est BF '+bs.bf+'%');
+  L.push('Backtests: '+T.bt+'/100 · drill '+T.corr+'/'+T.reps+(T.reps?' ('+Math.round(T.corr/T.reps*100)+'%)':'')+' · rule streak '+ruleStreak());
+  L.push('Readiness: '+readiness()+'%');
+  const all5=ks.filter(k=>prayN(S.days[k])===5).length, fj=ks.filter(k=>S.days[k].prayers&&S.days[k].prayers.fajr).length;
+  L.push('Prayers: all-5 on '+all5+'/'+ks.length+' days · Fajr '+fj+'/'+ks.length);
+  const pg=ks.reduce((a,k)=>a+(S.days[k].pages||0),0);
+  L.push('Pages read: '+pg+' · total '+T.pages);
+  L.push('');
+  L.push('Day by day:');
+  ks.forEach(k=>{const d=S.days[k];
+    L.push('  '+dayName(k)+' '+k.slice(5)+' — '+score(k)+'/'+mx+
+      ' | prayers '+prayN(d)+'/5'+
+      (d.weight?' | '+d.weight+'kg':'')+
+      (d.sleepH?' | sleep '+d.sleepH+'h':'')+
+      (d.proteinG?' | '+d.proteinG+'g P':'')+
+      (d.bt?' | bt '+d.bt:'')+
+      (d.trained?' | trained':'')+
+      (d.learned?'\n      learned: '+d.learned:''));});
+  return L.join('\n');
+}
+document.getElementById('digestBtn').onclick=()=>{
+  const txt=digest(), ta=document.getElementById('digestOut');
+  ta.value=txt; ta.classList.remove('hide');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('Copied — paste it to me'),()=>{ta.select();toast('Select and copy');});
+  } else {ta.select();toast('Select and copy');}
+};
+document.getElementById('expBtn').onclick=()=>{
+  const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='triad_backup_'+today()+'.json';a.click();
+};
+document.getElementById('impBtn').onclick=()=>document.getElementById('impFile').click();
+document.getElementById('impFile').addEventListener('change',function(){
+  const f=this.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{try{const p=JSON.parse(e.target.result);
+    if(!p.days)throw 0;
+    if(!confirm('Replace current data with this backup?'))return;
+    S.settings=Object.assign({},DEF.settings,p.settings||{});
+    S.settings.pt=Object.assign({},DEF.settings.pt,(p.settings&&p.settings.pt)||{});
+    S.days=p.days||{};S.reviews=p.reviews||{};
+    save();render();}catch(err){toast('Invalid file');}};
+  r.readAsText(f); this.value='';
+});
+
+/* strategy gate toggle lives in Setup as a click on the gate itself */
+document.getElementById('gateList').addEventListener('click',e=>{
+  const g=e.target.closest('.gate'); if(!g)return;
+  const idx=[...g.parentNode.children].indexOf(g);
+  if(idx===0){S.settings.strategy=!S.settings.strategy;save(true);render();}
+});
+
+load();
+if(!S.settings.plan.start)S.settings.plan.start=today();
+sel=today(); D(sel); render();
+setInterval(()=>{if(view==='today')rToday();},60000);
+</script>
+</body>
+</html>
